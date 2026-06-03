@@ -48,6 +48,70 @@ def home():
             align-items: center;
             margin: 0;
             padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 40px;
+            max-width: 600px;
+            text-align: center;
+        }
+        #quote-text {
+            font-size: 1.8em;
+            color: #333;
+            margin-bottom: 30px;
+            line-height: 1.4;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 14px 36px;
+            font-size: 1.1em;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        button:hover {
+            background: #5a67d8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="quote-text">Click "New Quote" to get inspired!</div>
+        <button id="new-quote-btn">New Quote</button>
+    </div>
+    <script>
+        document.getElementById('new-quote-btn').addEventListener('click', function() {
+            fetch('/quote')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('quote-text').innerText = data.quote;
+                })
+                .catch(error => console.error('Error:', error));
+        });
+    </script>
+</body>
+</html>"""
+    return HTMLResponse(content=html_content)
+    html_content = """<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inspirational Quotes</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
             box-sizing: border-box;
         }
         .container {
