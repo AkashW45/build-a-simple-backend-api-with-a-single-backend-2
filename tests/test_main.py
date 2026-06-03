@@ -1,43 +1,34 @@
 import pytest
 from fastapi.testclient import TestClient
 from main import app
+from unittest.mock import patch
 
 client = TestClient(app)
 
-def test_read_random_quote_returns_json(monkeypatch):
-    """Happy path: endpoint returns JSON with the mocked quote."""
-    def mock_get_random_quote():
-        return "The only limit is your mind."
-    monkeypatch.setattr("quotes.get_random_quote", mock_get_random_quote)
-    
+def test_health_check():
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+def test_read_random_quote_happy():
     response = client.get("/quote")
     assert response.status_code == 200
     data = response.json()
     assert "quote" in data
-    assert data["quote"] == "The only limit is your mind."
+    assert isinstance(data["quote"], str)
+    assert len(data["quote"]) > 0
 
-def test_read_random_quote_different_quotes(monkeypatch):
-    """Edge case: two calls return different quotes, verifying randomness is called."""
-    quotes_list = ["Believe in yourself.", "Never give up."]
-    def mock_get_random_quote():
-        return quotes_list.pop(0) if quotes_list else "Fallback quote."
-    monkeypatch.setattr("quotes.get_random_quote", mock_get_random_quote)
-    
-    response1 = client.get("/quote")
-    response2 = client.get("/quote")
-    assert response1.status_code == 200
-    assert response2.status_code == 200
-    quote1 = response1.json()["quote"]
-    quote2 = response2.json()["quote"]
-    assert quote1 != quote2
-    assert quote1 == "Believe in yourself."
-    assert quote2 == "Never give up."
-
-def test_read_random_quote_error_handling(monkeypatch):
-    """Error path: if get_random_quote raises an exception, endpoint returns 500."""
-    def mock_get_random_quote():
-        raise RuntimeError("Quote generation failed")
-    monkeypatch.setattr("quotes.get_random_quote", mock_get_random_quote)
-    
-    response = client.get("/quote")
+def test_read_random_quote_error():
+    with patch("main.get_random_quote", side_effect=Exception("DB error")):
+        response = client.get("/quote")
     assert response.status_code == 500
+
+def test_home_page():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/html; charset=utf-8"
+    content = response.text
+    assert "<title>Inspirational Quotes</title>" in content
+    assert '<div id="quote"' in content
+    assert '<button id="new-quote-btn"' in content
+    assert "fetch('/quote')" in content

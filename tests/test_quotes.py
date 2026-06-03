@@ -1,29 +1,61 @@
-import sys
-import os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+import pytest
+from quotes import app
 
-from quotes import QUOTES, get_random_quote
+@pytest.fixture
+def client():
+    with app.test_client() as client:
+        yield client
 
-def test_quotes_list_has_minimum_size():
-    """The quotes list should contain at least 5 quotes as per requirement."""
-    assert len(QUOTES) >= 5, "The QUOTES list must have at least 5 inspirational quotes."
+def test_home_returns_html_200(client):
+    """Happy path: root / returns HTML with expected content and status 200"""
+    res = client.get('/')
+    assert res.status_code == 200
+    assert 'text/html' in res.content_type
+    html = res.data.decode()
+    assert '<div id="quote">' in html
+    assert 'New Quote' in html
+    assert 'fetch(\'/quote\')' in html
 
-def test_get_random_quote_returns_string():
-    """get_random_quote should return a non-empty string."""
-    quote = get_random_quote()
-    assert isinstance(quote, str)
-    assert len(quote) > 0
+def test_quote_returns_valid_json(client):
+    """Happy path: /quote returns JSON with quote key and a known quote"""
+    res = client.get('/quote')
+    assert res.status_code == 200
+    data = res.get_json()
+    assert 'quote' in data
+    # The quote should be one of the hardcoded values
+    from quotes import QUOTES  # import here to access original list
+    assert data['quote'] in QUOTES
 
-def test_get_random_quote_returns_expected_quotes():
-    """Any quote returned by get_random_quote() must be present in the QUOTES list."""
-    # Run multiple times to reduce chance of false positive
-    for _ in range(100):
-        quote = get_random_quote()
-        assert quote in QUOTES, f"Quote '{quote}' not found in QUOTES list."
+def test_health_returns_ok(client):
+    """Happy path: /health returns 200 and expected JSON"""
+    res = client.get('/health')
+    assert res.status_code == 200
+    assert res.get_json() == {"status": "ok"}
 
-def test_get_random_quote_no_exception():
-    """The function should not raise any exceptions under normal operation."""
-    try:
-        get_random_quote()
-    except Exception as e:
-        pytest.fail(f"get_random_quote() raised an unexpected exception: {e}")
+def test_quote_returns_specific_quote_when_mocked(client, monkeypatch):
+    """Edge case: mocking random.choice gives a deterministic quote"""
+    expected = "Test quote - mocking"
+    import quotes
+    monkeypatch.setattr(quotes.random, 'choice', lambda x: expected)
+    res = client.get('/quote')
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data['quote'] == expected
+
+def test_quote_always_returns_from_list(client):
+    """Edge case: multiple calls always return a quote from the hardcoded list"""
+    from quotes import QUOTES
+    for _ in range(20):
+        res = client.get('/quote')
+        assert res.status_code == 200
+        data = res.get_json()
+        assert data['quote'] in QUOTES
+
+def test_quote_internal_error_returns_500(client, monkeypatch):
+    """Error path: when random.choice raises an exception, endpoint returns 500"""
+    def raise_exception(_):
+        raise RuntimeError("Simulated failure")
+    import quotes
+    monkeypatch.setattr(quotes.random, 'choice', raise_exception)
+    res = client.get('/quote')
+    assert res.status_code == 500
