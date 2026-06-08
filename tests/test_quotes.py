@@ -59,3 +59,14 @@ def test_quote_internal_error_returns_500(client, monkeypatch):
     monkeypatch.setattr(quotes.random, 'choice', raise_exception)
     res = client.get('/quote')
     assert res.status_code == 500
+
+
+def test_quote_returns_different_quotes_over_multiple_calls(client):
+    """Verifies that over many calls, at least two different quotes are returned, ensuring randomness."""
+    quotes_set = set()
+    for _ in range(50):
+        res = client.get('/quote')
+        assert res.status_code == 200
+        data = res.get_json()
+        quotes_set.add(data['quote'])
+    assert len(quotes_set) >= 2, "Expected at least two different quotes after 50 calls"

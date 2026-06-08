@@ -1,6 +1,6 @@
+import random
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
-from quotes import get_random_quote
 
 app = FastAPI(
     title="Inspirational Quotes API",
@@ -12,9 +12,22 @@ app = FastAPI(
 @app.get("/quote", summary="Get a random inspirational quote")
 def read_random_quote():
     """
-    Returns a random inspirational quote in JSON format.
+    Returns a random inspirational quote from an internal curated list.
+    Each call returns a different quote (random selection).
     """
-    quote = get_random_quote()
+    quotes = [
+        "The only way to do great work is to love what you do. - Steve Jobs",
+        "In the middle of difficulty lies opportunity. - Albert Einstein",
+        "Believe you can and you're halfway there. - Theodore Roosevelt",
+        "It does not matter how slowly you go as long as you do not stop. - Confucius",
+        "Success is not final, failure is not fatal: It is the courage to continue that counts. - Winston Churchill",
+        "The best time to plant a tree was 20 years ago. The second best time is now. - Chinese Proverb",
+        "Your limitation—it's only your imagination.",
+        "Push yourself, because no one else is going to do it for you.",
+        "Great things never come from comfort zones.",
+        "Dream it. Wish it. Do it.",
+    ]
+    quote = random.choice(quotes)
     return {"quote": quote}
 
 
